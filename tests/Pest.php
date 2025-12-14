@@ -11,37 +11,39 @@
 |
 */
 
-pest()->extend(Tests\TestCase::class)
- // ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
-    ->in('Feature');
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Tests\TestCase;
 
-/*
-|--------------------------------------------------------------------------
-| Expectations
-|--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
-*/
+uses(TestCase::class, LazilyRefreshDatabase::class)->in('Feature');
 
 expect()->extend('toBeOne', function () {
     return $this->toBe(1);
 });
 
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-
-function something()
+// Helper functions for tests
+function actingAsAdmin()
 {
-    // ..
+    $admin = \App\Models\User::factory()->create([
+        'email' => 'admin@test.com',
+        'name' => 'Admin User',
+    ]);
+    
+    return test()->actingAs($admin);
+}
+
+function createPost(array $attributes = [])
+{
+    return \App\Models\Post::factory()->create($attributes);
+}
+
+function createPostWithMedia(string $collection = 'featured_image', int $count = 1)
+{
+    $post = createPost();
+    
+    for ($i = 0; $i < $count; $i++) {
+        $post->addMediaFromUrl('https://via.placeholder.com/640x480.png')
+            ->toMediaCollection($collection);
+    }
+    
+    return $post->fresh();
 }
